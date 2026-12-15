@@ -94,6 +94,17 @@
     .note b.big { display: block; font-size: 1.3rem; margin-bottom: 4px; }
     .note .but { display: block; margin-top: 8px; font-weight: 900; color: var(--red); font-size: 1.2rem; }
 
+    /* ---- gift budget tag ---- */
+    .budget {
+      position: relative; margin: 0 14px 26px; padding: 16px 18px 16px 58px; background: #fff;
+      border: var(--line); border-radius: 10px 30px 30px 10px; box-shadow: var(--shadow);
+      transform: rotate(1.4deg); font-size: 1.1rem; line-height: 1.45;
+    }
+    .budget::before { content: "🏷️"; position: absolute; left: 14px; top: 50%; margin-top: -18px; font-size: 1.9rem; animation: wiggle 2.4s ease-in-out infinite; }
+    .budget .amt { display: inline-block; font-size: 1.6rem; font-weight: 900; color: var(--red); transform: rotate(-3deg); }
+    .budget .more { display: block; margin-top: 6px; color: var(--green); font-weight: 800; }
+    .budget small { display: block; margin-top: 4px; color: var(--muted); font-size: .95rem; }
+
     /* ---- present cover + reveal ---- */
     .present { text-align: center; background: var(--green-soft); }
     .present .box { font-size: 6rem; line-height: 1; display: inline-block; animation: wiggle 1.8s ease-in-out infinite; }
@@ -173,6 +184,13 @@
     <b class="big">🤝 Having a hard time?</b>
     Ask someone for help to finish your gift exchange.
     <span class="but">But! 🙈 Don't let them see who you got!</span>
+  </aside>
+
+  <!-- Gift budget tag, always shown -->
+  <aside class="budget" aria-label="Gift budget">
+    <b>Gift budget:</b> <span class="amt">₱200</span> 🎁
+    <span class="more">Feeling extra generous? Going above ₱200 is totally okay! 💸✨</span>
+    <small>(Santa's elves will not stop you. Your wallet might, though. 😜)</small>
   </aside>
 
   <!-- 1. Family password -->

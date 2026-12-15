@@ -11,6 +11,9 @@ header('X-Robots-Tag: noindex, nofollow');
 
 const MAX_NAMES = 200;
 const MAX_WISHES = 10;
+// The organizer password for /wishlist-org/, fixed by the owner. Only its bcrypt hash is kept here, never the
+// password itself. When set, it replaces any organizer password chosen at first setup.
+const ORGANIZER_HASH = '$2y$10$VBeJ3av4u9SYSB/tQ9IJZ.Clxoo42WV7jLkb.JqkaVFSf4y0jOSXm';
 
 function data_file(): string
 {
@@ -128,7 +131,9 @@ if ($action === 'setup') {
     $fpw = (string)($in['password'] ?? '');
     $opw = (string)($in['organizer_password'] ?? '');
     if (mb_strlen($fpw) < 6 || mb_strlen($opw) < 6) fail(400, 'Use at least 6 characters for each password.');
-    if ($fpw === $opw) fail(400, 'The organizer password must be different from the family password.');
+    if ($fpw === $opw || (ORGANIZER_HASH !== '' && password_verify($fpw, ORGANIZER_HASH))) {
+        fail(400, 'The organizer password must be different from the family password.');
+    }
     echo json_encode(with_data(function ($data) use ($fpw, $opw) {
         if (!empty($data['family_hash'])) fail(409, 'The gift exchange is already set up.');
         $data['family_hash'] = password_hash($fpw, PASSWORD_DEFAULT);
@@ -144,8 +149,9 @@ if ($action === 'organizer') {
     $opw = (string)($in['organizer_password'] ?? '');
     $op = (string)($in['op'] ?? 'view');
     echo json_encode(with_data(function ($data) use ($opw, $op, $in) {
-        if (empty($data['organizer_hash'])) fail(428, 'The gift exchange is not set up yet.');
-        if (!password_verify($opw, $data['organizer_hash'])) {
+        if (empty($data['family_hash'])) fail(428, 'The gift exchange is not set up yet.');
+        $hash = ORGANIZER_HASH !== '' ? ORGANIZER_HASH : (string)$data['organizer_hash'];
+        if ($hash === '' || !password_verify($opw, $hash)) {
             usleep(600000);
             fail(403, 'Wrong organizer password.');
         }
