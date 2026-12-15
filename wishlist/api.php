@@ -14,6 +14,36 @@ const MAX_WISHES = 10;
 // Change this value to clear every wish list once (names, PINs and picks stay). The first request after a deploy
 // sees the new value, empties all wish lists, and the next save stores it so it happens only once.
 const WISHES_RESET = '2026-12-15';
+// Change PEOPLE_RESET to replace the whole family list once with PEOPLE_LIST. This also clears every pick, PIN and
+// wish list, because they belong to the old list. Names added later on /wishlist-org/ are kept.
+const PEOPLE_RESET = '2026-12-15-family';
+const PEOPLE_LIST = [
+    'Che',
+    'Ethan',
+    'Berns',
+    'Rizza',
+    'Iya',
+    'Franco',
+    'Rosemarie',
+    'Emma',
+    'Ann',
+    'Anndy',
+    'Ruann',
+    'Maedy',
+    'Jet',
+    'Rosalie',
+    'Rene',
+    'Joemar',
+    'Lab2',
+    'Janjan',
+    'MM',
+    'KK / Kaori',
+    'Kaina',
+    'Tita May',
+    'Tito Edmar',
+    'Ivan',
+    'Junjun',
+];
 // The organizer password for /wishlist-org/, fixed by the owner. Only its bcrypt hash is kept here, never the
 // password itself. When set, it replaces any organizer password chosen at first setup.
 // The family password for /wishlist/, fixed the same way (hash only). When set, it replaces the one chosen at setup.
@@ -59,6 +89,10 @@ function with_data(callable $fn, bool $write)
     $data = $raw ? json_decode($raw, true) : null;
     if (!is_array($data)) $data = blank();
     $data += blank();
+    if (($data['people_reset'] ?? '') !== PEOPLE_RESET) {
+        $data['people'] = array_map(fn($n) => ['name' => $n, 'giftee' => null, 'pin_hash' => null, 'wishes' => []], PEOPLE_LIST);
+        $data['people_reset'] = PEOPLE_RESET;
+    }
     if (($data['wishes_reset'] ?? '') !== WISHES_RESET) {
         foreach ($data['people'] as $k => $p) $data['people'][$k]['wishes'] = [];
         $data['wishes_reset'] = WISHES_RESET;
