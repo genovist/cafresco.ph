@@ -177,7 +177,7 @@
       <h2>Family list</h2>
       <p class="progress" id="org-count" style="margin-top:0"></p>
       <ul class="people" id="org-people"></ul>
-      <p class="hint">Picks are secret, so this page never shows who got whom. Use <b>New PIN</b> if someone forgets theirs.</p>
+      <p class="hint">Picks are secret, so this page never shows who got whom. Use <b>New PIN</b> if someone forgets theirs, or <b>Pick again</b> if someone picked by mistake.</p>
     </div>
     <button type="button" class="secondary" id="b-lock">🔒 Lock this page</button>
   </section>
@@ -213,6 +213,13 @@
       if (p.drawn) {
         b.textContent = 'New PIN';
         b.onclick = () => { const pin = prompt(`New 4-digit PIN for ${p.name}:`); if (pin) run({ op: 'reset_pin', name: p.name, pin }, `New PIN saved for ${p.name}.`); };
+        const again = document.createElement('button'); again.className = 'secondary'; again.textContent = 'Pick again';
+        again.onclick = () => {
+          if (confirm(`Let ${p.name} pick again?\n\nUse this if ${p.name} picked by mistake (for example under the wrong name). Their old pick goes back into the draw, and nobody sees who it was. They will make a new PIN when they pick.`))
+            run({ op: 'redo', name: p.name }, `${p.name} can pick again now on /wishlist/.`);
+        };
+        right.append(tag, again, b); li.append(left, right); ul.append(li);
+        continue;
       } else {
         b.textContent = 'Remove';
         b.onclick = () => { if (confirm(`Remove ${p.name} from the list?`)) run({ op: 'remove', name: p.name }); };

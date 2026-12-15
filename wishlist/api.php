@@ -139,7 +139,7 @@ if ($action === 'setup') {
 }
 
 // Organizer (used only by /wishlist-org/): needs the organizer password, not the family one.
-// There is deliberately no way to see who picked whom, and no way to clear the picks.
+// There is deliberately no way to see who picked whom. One person at a time can be let to pick again.
 if ($action === 'organizer') {
     $opw = (string)($in['organizer_password'] ?? '');
     $op = (string)($in['op'] ?? 'view');
@@ -168,6 +168,16 @@ if ($action === 'organizer') {
                 fail(409, 'This person is already part of a pick, so they can\'t be removed.');
             }
             array_splice($data['people'], $i, 1);
+            $save = true;
+        } elseif ($op === 'redo') {
+            // Let one person pick again (e.g. they chose the wrong name by accident). Their old pick
+            // goes back into the pool without anyone seeing who it was.
+            $i = find_person($data, clean_name($in['name'] ?? ''));
+            if ($i === null) fail(404, 'Name not found.');
+            if (empty($data['people'][$i]['giftee'])) fail(409, 'This person has not picked yet.');
+            $data['people'][$i]['giftee'] = null;
+            $data['people'][$i]['pin_hash'] = null;
+            unset($data['people'][$i]['drawn_at']);
             $save = true;
         } elseif ($op === 'reset_pin') {
             $i = find_person($data, clean_name($in['name'] ?? ''));
