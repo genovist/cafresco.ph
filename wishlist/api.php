@@ -11,6 +11,9 @@ header('X-Robots-Tag: noindex, nofollow');
 
 const MAX_NAMES = 200;
 const MAX_WISHES = 10;
+// Change this value to clear every wish list once (names, PINs and picks stay). The first request after a deploy
+// sees the new value, empties all wish lists, and the next save stores it so it happens only once.
+const WISHES_RESET = '2026-12-15';
 // The organizer password for /wishlist-org/, fixed by the owner. Only its bcrypt hash is kept here, never the
 // password itself. When set, it replaces any organizer password chosen at first setup.
 // The family password for /wishlist/, fixed the same way (hash only). When set, it replaces the one chosen at setup.
@@ -56,6 +59,10 @@ function with_data(callable $fn, bool $write)
     $data = $raw ? json_decode($raw, true) : null;
     if (!is_array($data)) $data = blank();
     $data += blank();
+    if (($data['wishes_reset'] ?? '') !== WISHES_RESET) {
+        foreach ($data['people'] as $k => $p) $data['people'][$k]['wishes'] = [];
+        $data['wishes_reset'] = WISHES_RESET;
+    }
     try {
         $out = $fn($data);
         if ($write && is_array($out) && array_key_exists('save', $out)) {
