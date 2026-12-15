@@ -7,5 +7,5 @@ if (str_starts_with($path, '/api/')) {
     return true;
 }
 if (preg_match('#^/(lib|sql|tests)/#', $path)) { http_response_code(403); return true; }
-if ($path === '/admin' || $path === '/rider' || $path === '/palihog-riders' || $path === '/display') { header('Location: ' . $path . '/'); return true; }
+if ($path === '/admin' || $path === '/rider' || $path === '/palihog-riders' || $path === '/display' || $path === '/wishlist') { header('Location: ' . $path . '/'); return true; }
 return false;

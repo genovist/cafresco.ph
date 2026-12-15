@@ -13,6 +13,7 @@ It runs on **Hostinger shared hosting** (PHP 8 + MySQL), with no build step, no 
 | Rider partner portal | `/rider/` | Riders |
 | Palihog Riders (book a rider for any errand) | `/palihog-riders/` | Anyone with an account |
 | One-time installer | `/setup.html` | Owner, once |
+| Family gift exchange | `/wishlist/` | Family (shared password) |
 
 **Customers:** register with email and mobile, verify their email (and mobile by SMS OTP when an SMS provider is set up), browse the menu (variants and add-ons), check out with pickup, own rider, or a Cafresco partner rider, then pay by GCash by uploading the receipt screenshot and reference number. They can track the order live and earn and redeem points (online orders only). On phones they're offered an "Install app" prompt (Android) or Add to Home Screen instructions (iPhone).
 
@@ -33,6 +34,8 @@ It runs on **Hostinger shared hosting** (PHP 8 + MySQL), with no build step, no 
 - First-order cap (default ₱1,500). Pay on pickup only unlocks after a completed order. There's a limit on open orders per customer.
 - Rate limits on login, registration, OTP, orders and uploads. CSRF protection, server-side pricing, and uploads stored outside the web root.
 - Riders only see the customer's address and number after accepting. Staff can block customers or riders.
+
+**Family gift exchange (`/wishlist/`):** a stand-alone page (no database). On the first visit the organizer sets the family password and an organizer password (no password is kept in the code). Each person chooses their name from a dropdown, makes a 4-digit PIN, and taps *Pick my name* to draw a random name (never their own, never one already picked). They can write a wish list for whoever picked them and come back with their PIN to see their pick again. The organizer (link at the bottom) adds names, removes names, resets a PIN, sees who picked whom, or starts over. Data is one JSON file, `cafresco-wishlist.json`, in the folder above `public_html` (or `.private/wishlist.json` if that isn't writable). Every pick holds an exclusive file lock, so two people picking at the same moment can't get the same name.
 
 ## Deploying on Hostinger
 
