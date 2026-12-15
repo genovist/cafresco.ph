@@ -127,6 +127,22 @@
     @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
     .confetti { position: fixed; top: -12px; width: 10px; height: 16px; z-index: 50; pointer-events: none; border-radius: 2px; animation: drop 2.6s ease-in forwards; }
     @keyframes drop { to { transform: translate(var(--dx), 108vh) rotate(var(--rot)); opacity: .9; } }
+
+    /* ---- Bible verses, faint in the background ---- */
+    #verses { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    #verses p {
+      position: absolute; margin: 0; max-width: 72vw; font: italic 400 clamp(1.05rem, 3.6vw, 1.6rem)/1.3 Georgia, "Times New Roman", serif;
+      color: #8a5a3c; opacity: .16; white-space: normal;
+    }
+    #verses p cite { display: block; font-size: .7em; font-style: normal; letter-spacing: .08em; margin-top: 2px; }
+
+    /* ---- help popup ---- */
+    .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(43,29,22,.55); }
+    .modal .box2 { background: var(--sticky); border: var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 26px 22px 22px; max-width: 440px; text-align: center; animation: pop .35s cubic-bezier(.2,1.4,.4,1); }
+    .modal .big-emoji { font-size: 3.6rem; line-height: 1; }
+    .modal h3 { font-size: 1.5rem; margin: 10px 0 8px; }
+    .modal p { margin: 0 0 6px; font-size: 1.15rem; }
+    .not-here { margin-top: 12px; font-size: 1.02rem; color: var(--muted); background: var(--cream); border-radius: 12px; padding: 10px 12px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; }
       .spark { opacity: .8; } .flake, .confetti { display: none; }
@@ -134,6 +150,14 @@
   </style>
 </head>
 <body>
+<div id="verses" aria-hidden="true">
+  <p style="top:9%;left:3%;transform:rotate(-6deg)">“It is more blessed to give than to receive.”<cite>ACTS 20:35</cite></p>
+  <p style="top:24%;right:3%;transform:rotate(5deg);text-align:right">“Every good gift and every perfect gift is from above.”<cite>JAMES 1:17</cite></p>
+  <p style="top:41%;left:3%;transform:rotate(-4deg)">“For God so loved the world, that he gave his only begotten Son.”<cite>JOHN 3:16</cite></p>
+  <p style="top:58%;right:3%;transform:rotate(4deg);text-align:right">“God loveth a cheerful giver.”<cite>2 CORINTHIANS 9:7</cite></p>
+  <p style="top:72%;left:3%;transform:rotate(-5deg)">“Give, and it shall be given unto you.”<cite>LUKE 6:38</cite></p>
+  <p style="top:86%;right:3%;transform:rotate(3deg);text-align:right">“Thanks be unto God for his unspeakable gift.”<cite>2 CORINTHIANS 9:15</cite></p>
+</div>
 <div id="sky" aria-hidden="true"></div>
 <main>
   <header>
@@ -151,20 +175,6 @@
     <span class="but">But! 🙈 Don't let them see who you got!</span>
   </aside>
 
-  <!-- 0. First visit: organizer sets the passwords -->
-  <section id="v-setup" class="card hidden">
-    <h2>Set up the gift exchange</h2>
-    <p class="hint">This shows only once. Choose the password you will share with the family, and a separate organizer password that only you know.</p>
-    <form id="f-setup">
-      <div class="step"><b>1</b> Family password</div>
-      <input id="s-pw" type="text" autocomplete="off" required minlength="6">
-      <div class="step"><b>2</b> Organizer password (only for you)</div>
-      <input id="s-org" type="password" autocomplete="new-password" required minlength="6">
-      <button type="submit">Save and continue</button>
-      <div class="error hidden"></div>
-    </form>
-  </section>
-
   <!-- 1. Family password -->
   <section id="v-login" class="card festive hidden">
     <h2>Welcome, family! 🎄</h2>
@@ -178,9 +188,10 @@
 
   <!-- 2. Who are you -->
   <section id="v-who" class="card santa-peek hidden">
-    <h2 style="text-align:right">Who are you? 🤔</h2>
+    <h2 style="text-align:right">What's your name? 🤔</h2>
     <div class="step"><b>1</b> Find your name</div>
-    <select id="me"><option value="">👇 Tap here to choose your name</option></select>
+    <select id="me"><option value="">👇 Tap to choose</option></select>
+    <p class="not-here">🙋 Is your name not on the list? Please tell <b>Eloise</b> to update the list and include you.</p>
 
     <form id="f-draw" class="hidden">
       <div class="step"><b>2</b> Make a 4-number PIN</div>
@@ -235,30 +246,18 @@
     <button class="secondary" id="b-done">🏠 All done, back to the start</button>
   </section>
 
-  <!-- Organizer -->
-  <section id="v-org" class="card hidden">
-    <h2>Organizer 🧝</h2>
-    <form id="f-org-login">
-      <div class="step"><b>🔑</b> Organizer password</div>
-      <input id="org-pw" type="password" autocomplete="off" required>
-      <button type="submit">Open</button>
-      <div class="error hidden"></div>
-    </form>
-    <div id="org-panel" class="hidden">
-      <div class="step"><b>+</b> Add names (one on each line)</div>
-      <textarea id="org-add" placeholder="Lola Nena&#10;Tito Ben&#10;Ate Joy"></textarea>
-      <button type="button" id="b-org-add">Add names</button>
-      <div class="error hidden" id="org-err"></div>
-      <p class="progress" id="org-count"></p>
-      <ul class="people" id="org-people"></ul>
-      <button type="button" class="secondary" id="b-org-reveal">Show who picked whom</button>
-      <button type="button" class="secondary" id="b-org-reset">Start over (clear all picks)</button>
-    </div>
-    <button class="link" id="b-org-back">← Back</button>
-  </section>
-
-  <footer><button class="link" id="b-org">Organizer</button></footer>
 </main>
+
+<!-- Help popup, shown when a name is chosen -->
+<div class="modal hidden" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="box2">
+    <div class="big-emoji">🤝</div>
+    <h3 id="help-title">Having a hard time?</h3>
+    <p>Ask a family member to help you continue.</p>
+    <p style="font-weight:900;color:var(--red)">But! 🙈 Don't let them see who you got!</p>
+    <button type="button" id="b-help-ok">OK, got it! 👍</button>
+  </div>
+</div>
 
 <script>
 (async () => {
@@ -268,7 +267,6 @@
     set: (k, v) => { try { v ? localStorage.setItem('gx_' + k, v) : localStorage.removeItem('gx_' + k); } catch {} },
   };
   let password = store.get('pw');
-  let orgPassword = '';
   let people = [];
   let current = null; // { me, pin }
 
@@ -283,8 +281,7 @@
     return data;
   }
   function show(id) {
-    for (const v of ['#v-setup', '#v-login', '#v-who', '#v-cover', '#v-result', '#v-org']) $(v).classList.toggle('hidden', v !== id);
-    $('#b-org').parentElement.classList.toggle('hidden', id === '#v-org' || id === '#v-login' || id === '#v-setup' || id === '#v-cover');
+    for (const v of ['#v-login', '#v-who', '#v-cover', '#v-result']) $(v).classList.toggle('hidden', v !== id);
     $('#help-note').classList.toggle('hidden', !(id === '#v-login' || id === '#v-who'));
     if (id === '#v-cover' || id === '#v-result') $(id).scrollIntoView({ block: 'start' });
     else window.scrollTo(0, 0);
@@ -325,7 +322,12 @@
     err($('#f-draw')); err($('#f-mine'));
     if (p && p.drawn && store.get('me') === p.name && store.get('pin')) $('#pin-old').value = store.get('pin');
   }
-  $('#me').addEventListener('change', onPick);
+  let helpShown = false;
+  $('#me').addEventListener('change', () => {
+    onPick();
+    if ($('#me').value && !helpShown) { helpShown = true; $('#help-modal').classList.remove('hidden'); $('#b-help-ok').focus(); }
+  });
+  $('#b-help-ok').addEventListener('click', () => $('#help-modal').classList.add('hidden'));
 
   function showResult(r, pin) {
     current = { me: r.me, pin };
@@ -416,88 +418,13 @@
     });
   });
 
-  // ---- Organizer -------------------------------------------------------------
-  function renderOrg(r) {
-    const ul = $('#org-people'); ul.innerHTML = '';
-    const done = r.people.filter((p) => p.drawn).length;
-    $('#org-count').textContent = `${r.people.length} names, ${done} picked.`;
-    for (const p of r.people) {
-      const li = document.createElement('li');
-      const left = document.createElement('span');
-      left.textContent = p.name + (p.giftee ? '  →  ' + p.giftee : '');
-      const right = document.createElement('span');
-      right.style.display = 'flex'; right.style.gap = '6px'; right.style.alignItems = 'center';
-      const tag = document.createElement('span');
-      tag.className = 'tag' + (p.drawn ? ' done' : ''); tag.textContent = p.drawn ? 'Picked' : 'Waiting';
-      right.append(tag);
-      const b = document.createElement('button'); b.className = 'secondary';
-      if (p.drawn) {
-        b.textContent = 'New PIN';
-        b.onclick = () => { const pin = prompt(`New 4-digit PIN for ${p.name}:`); if (pin) org({ op: 'reset_pin', name: p.name, pin }); };
-      } else {
-        b.textContent = 'Remove';
-        b.onclick = () => { if (confirm(`Remove ${p.name} from the list?`)) org({ op: 'remove', name: p.name }); };
-      }
-      right.append(b);
-      li.append(left, right); ul.append(li);
-    }
-  }
-  let reveal = false;
-  async function org(extra) {
-    try { const r = await api({ action: 'organizer', organizer_password: orgPassword, reveal, ...extra }); err($('#org-err').parentElement.querySelector('#org-err')); renderOrg(r); return r; }
-    catch (x) { $('#org-err').textContent = x.message; $('#org-err').classList.remove('hidden'); throw x; }
-  }
-  $('#b-org').addEventListener('click', async () => {
-    $('#f-org-login').classList.toggle('hidden', !!orgPassword);
-    $('#org-panel').classList.toggle('hidden', !orgPassword);
-    show('#v-org');
-    if (orgPassword) org({ op: 'view' }).catch(() => {});
-  });
-  $('#f-org-login').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const pw = $('#org-pw').value;
-    busy(e.target.querySelector('button'), async () => {
-      try {
-        const r = await api({ action: 'organizer', op: 'view', organizer_password: pw });
-        orgPassword = pw; err(e.target); renderOrg(r);
-        e.target.classList.add('hidden'); $('#org-panel').classList.remove('hidden');
-      } catch (x) { if (!handleAuth(x)) err(e.target, x.message); }
-    });
-  });
-  $('#b-org-add').addEventListener('click', async () => {
-    const names = $('#org-add').value;
-    if (!names.trim()) return;
-    try { await org({ op: 'add', names }); $('#org-add').value = ''; } catch {}
-  });
-  $('#b-org-reveal').addEventListener('click', async () => {
-    if (!reveal && !confirm('This shows every secret pick. Continue?')) return;
-    reveal = !reveal;
-    $('#b-org-reveal').textContent = reveal ? 'Hide who picked whom' : 'Show who picked whom';
-    org({ op: 'view' }).catch(() => {});
-  });
-  $('#b-org-reset').addEventListener('click', () => {
-    if (confirm('Clear ALL picks and PINs so everyone picks again? Names and wish lists stay.')) org({ op: 'reset_all' }).catch(() => {});
-  });
-  $('#b-org-back').addEventListener('click', () => { show(password ? '#v-who' : '#v-login'); if (password) loadPeople().catch(() => {}); });
-
-  // ---- Setup (first visit only) ------------------------------------------------
-  $('#f-setup').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const fpw = $('#s-pw').value, opw = $('#s-org').value;
-    busy(e.target.querySelector('button'), async () => {
-      try {
-        password = fpw;
-        await api({ action: 'setup', organizer_password: opw });
-        store.set('pw', fpw); orgPassword = opw;
-        $('#b-org').click();
-      } catch (x) { password = ''; err(e.target, x.message); }
-    });
-  });
-
   // ---- Start ---------------------------------------------------------------
   let setupNeeded = false;
   try { setupNeeded = (await api({ action: 'status' })).setup_needed; } catch {}
-  if (setupNeeded) show('#v-setup');
+  if (setupNeeded) {
+    show('#v-login');
+    $('#f-login').innerHTML = '<p style="font-size:1.2rem">🎄 The gift exchange isn\'t open yet. Please check back soon!</p>';
+  }
   else if (password) {
     loadPeople().then(() => show('#v-who')).catch((x) => { if (!handleAuth(x)) show('#v-who'); });
   } else show('#v-login');

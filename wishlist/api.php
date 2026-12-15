@@ -119,7 +119,7 @@ if (!is_array($in)) fail(400, 'Bad request.');
 
 $action = (string)($in['action'] ?? 'list');
 
-// First visit: the organizer sets the family password and their own organizer password.
+// First visit (on /wishlist-org/): the organizer sets the family password and their own organizer password.
 if ($action === 'status') {
     echo json_encode(['setup_needed' => empty(with_data(fn($d) => $d, false)['family_hash'])]);
     exit;
@@ -135,6 +135,65 @@ if ($action === 'setup') {
         $data['organizer_hash'] = password_hash($opw, PASSWORD_DEFAULT);
         return ['save' => $data, 'result' => ['ok' => true]];
     }, true));
+    exit;
+}
+
+// Organizer (used only by /wishlist-org/): needs the organizer password, not the family one.
+// There is deliberately no way to see who picked whom. One person at a time can be let to pick again.
+if ($action === 'organizer') {
+    $opw = (string)($in['organizer_password'] ?? '');
+    $op = (string)($in['op'] ?? 'view');
+    echo json_encode(with_data(function ($data) use ($opw, $op, $in) {
+        if (empty($data['organizer_hash'])) fail(428, 'The gift exchange is not set up yet.');
+        if (!password_verify($opw, $data['organizer_hash'])) {
+            usleep(600000);
+            fail(403, 'Wrong organizer password.');
+        }
+        $save = false;
+        if ($op === 'add') {
+            foreach (preg_split('/[\n,]+/', (string)($in['names'] ?? '')) as $n) {
+                $n = clean_name($n);
+                if ($n === '' || find_person($data, $n) !== null) continue;
+                if (count($data['people']) >= MAX_NAMES) break;
+                $data['people'][] = ['name' => $n, 'giftee' => null, 'pin_hash' => null, 'wishes' => []];
+                $save = true;
+            }
+        } elseif ($op === 'remove') {
+            $i = find_person($data, clean_name($in['name'] ?? ''));
+            if ($i === null) fail(404, 'Name not found.');
+            $n = mb_strtolower($data['people'][$i]['name']);
+            $isPicked = false;
+            foreach ($data['people'] as $p) if (mb_strtolower((string)($p['giftee'] ?? '')) === $n) $isPicked = true;
+            if (!empty($data['people'][$i]['giftee']) || $isPicked) {
+                fail(409, 'This person is already part of a pick, so they can\'t be removed.');
+            }
+            array_splice($data['people'], $i, 1);
+            $save = true;
+        } elseif ($op === 'redo') {
+            // Let one person pick again (e.g. they chose the wrong name by accident). Their old pick
+            // goes back into the pool without anyone seeing who it was.
+            $i = find_person($data, clean_name($in['name'] ?? ''));
+            if ($i === null) fail(404, 'Name not found.');
+            if (empty($data['people'][$i]['giftee'])) fail(409, 'This person has not picked yet.');
+            $data['people'][$i]['giftee'] = null;
+            $data['people'][$i]['pin_hash'] = null;
+            unset($data['people'][$i]['drawn_at']);
+            $save = true;
+        } elseif ($op === 'reset_pin') {
+            $i = find_person($data, clean_name($in['name'] ?? ''));
+            if ($i === null) fail(404, 'Name not found.');
+            $pin = preg_replace('/\D/', '', (string)($in['pin'] ?? ''));
+            if (strlen($pin) !== 4) fail(400, 'New PIN must be 4 digits.');
+            $data['people'][$i]['pin_hash'] = password_hash($pin, PASSWORD_DEFAULT);
+            $save = true;
+        }
+        $result = ['ok' => true, 'people' => array_map(fn($p) => [
+            'name' => $p['name'],
+            'drawn' => !empty($p['giftee']),
+            'wishes' => count($p['wishes'] ?? []),
+        ], $data['people'])];
+        return $save ? ['save' => $data, 'result' => $result] : $result;
+    }, $op !== 'view'));
     exit;
 }
 
@@ -206,58 +265,6 @@ switch ($action) {
             check_pin($data['people'][$i], $pin);
             $data['people'][$i]['wishes'] = $wishes;
             return ['save' => $data, 'result' => giftee_view($data, $data['people'][$i])];
-        }, true));
-        break;
-
-    // ---- Organizer -------------------------------------------------------
-    case 'organizer':
-        $opw = (string)($in['organizer_password'] ?? '');
-        $op = (string)($in['op'] ?? 'view');
-        echo json_encode(with_data(function ($data) use ($opw, $op, $in) {
-            if (!password_verify($opw, $data['organizer_hash'])) {
-                usleep(600000);
-                fail(403, 'Wrong organizer password.');
-            }
-            $save = false;
-            if ($op === 'add') {
-                foreach (preg_split('/[\n,]+/', (string)($in['names'] ?? '')) as $n) {
-                    $n = clean_name($n);
-                    if ($n === '' || find_person($data, $n) !== null) continue;
-                    if (count($data['people']) >= MAX_NAMES) break;
-                    $data['people'][] = ['name' => $n, 'giftee' => null, 'pin_hash' => null, 'wishes' => []];
-                    $save = true;
-                }
-            } elseif ($op === 'remove') {
-                $i = find_person($data, clean_name($in['name'] ?? ''));
-                if ($i === null) fail(404, 'Name not found.');
-                $n = mb_strtolower($data['people'][$i]['name']);
-                $isPicked = false;
-                foreach ($data['people'] as $p) if (mb_strtolower((string)($p['giftee'] ?? '')) === $n) $isPicked = true;
-                if (!empty($data['people'][$i]['giftee']) || $isPicked) {
-                    fail(409, 'This person is already part of a pick. Use "Start over" to reset all picks first.');
-                }
-                array_splice($data['people'], $i, 1);
-                $save = true;
-            } elseif ($op === 'reset_pin') {
-                $i = find_person($data, clean_name($in['name'] ?? ''));
-                if ($i === null) fail(404, 'Name not found.');
-                $pin = preg_replace('/\D/', '', (string)($in['pin'] ?? ''));
-                if (strlen($pin) !== 4) fail(400, 'New PIN must be 4 digits.');
-                $data['people'][$i]['pin_hash'] = password_hash($pin, PASSWORD_DEFAULT);
-                $save = true;
-            } elseif ($op === 'reset_all') {
-                foreach ($data['people'] as &$p) { $p['giftee'] = null; $p['pin_hash'] = null; unset($p['drawn_at']); }
-                unset($p);
-                $save = true;
-            }
-            $reveal = !empty($in['reveal']);
-            $result = ['ok' => true, 'people' => array_map(fn($p) => [
-                'name' => $p['name'],
-                'drawn' => !empty($p['giftee']),
-                'giftee' => $reveal ? ($p['giftee'] ?? null) : null,
-                'wishes' => count($p['wishes'] ?? []),
-            ], $data['people'])];
-            return $save ? ['save' => $data, 'result' => $result] : $result;
         }, true));
         break;
 
