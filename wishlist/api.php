@@ -13,6 +13,8 @@ const MAX_NAMES = 200;
 const MAX_WISHES = 10;
 // The organizer password for /wishlist-org/, fixed by the owner. Only its bcrypt hash is kept here, never the
 // password itself. When set, it replaces any organizer password chosen at first setup.
+// The family password for /wishlist/, fixed the same way (hash only). When set, it replaces the one chosen at setup.
+const FAMILY_HASH = '$2y$10$fjbdngzi0ElGzJNNysbCiuTD5A8mhTj1HA.umYVHFYQ3z7JNRxQj2';
 const ORGANIZER_HASH = '$2y$10$VBeJ3av4u9SYSB/tQ9IJZ.Clxoo42WV7jLkb.JqkaVFSf4y0jOSXm';
 
 function data_file(): string
@@ -24,6 +26,11 @@ function data_file(): string
     $private = $root . '/.private';               // fallback, blocked from the web by .htaccess
     if (!is_dir($private)) @mkdir($private, 0750, true);
     return $private . '/wishlist.json';
+}
+
+function family_hash(array $data): string
+{
+    return FAMILY_HASH !== '' ? FAMILY_HASH : (string)($data['family_hash'] ?? '');
 }
 
 function fail(int $status, string $message): void
@@ -124,7 +131,7 @@ $action = (string)($in['action'] ?? 'list');
 
 // First visit (on /wishlist-org/): the organizer sets the family password and their own organizer password.
 if ($action === 'status') {
-    echo json_encode(['setup_needed' => empty(with_data(fn($d) => $d, false)['family_hash'])]);
+    echo json_encode(['setup_needed' => with_data(fn($d) => family_hash($d), false) === '']);
     exit;
 }
 if ($action === 'setup') {
@@ -149,7 +156,7 @@ if ($action === 'organizer') {
     $opw = (string)($in['organizer_password'] ?? '');
     $op = (string)($in['op'] ?? 'view');
     echo json_encode(with_data(function ($data) use ($opw, $op, $in) {
-        if (empty($data['family_hash'])) fail(428, 'The gift exchange is not set up yet.');
+        if (family_hash($data) === '') fail(428, 'The gift exchange is not set up yet.');
         $hash = ORGANIZER_HASH !== '' ? ORGANIZER_HASH : (string)$data['organizer_hash'];
         if ($hash === '' || !password_verify($opw, $hash)) {
             usleep(600000);
@@ -203,7 +210,7 @@ if ($action === 'organizer') {
     exit;
 }
 
-$familyHash = with_data(fn($d) => $d['family_hash'], false);
+$familyHash = with_data(fn($d) => family_hash($d), false);
 if (!$familyHash) fail(428, 'The gift exchange is not set up yet.');
 if (!password_verify((string)($in['password'] ?? ''), $familyHash)) {
     usleep(600000);
