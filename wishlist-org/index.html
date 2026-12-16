@@ -177,7 +177,7 @@
       <h2>Family list</h2>
       <p class="progress" id="org-count" style="margin-top:0"></p>
       <ul class="people" id="org-people"></ul>
-      <p class="hint">Picks are secret, so this page never shows who got whom. Use <b>New PIN</b> if someone forgets theirs, or <b>Pick again</b> if someone picked by mistake.</p>
+      <p class="hint">Picks are secret, so this page never shows who got whom. Use <b>New PIN</b> if someone forgets theirs (they make their own new one), or <b>Pick again</b> if someone picked by mistake.</p>
     </div>
     <button type="button" class="secondary" id="b-lock">🔒 Lock this page</button>
   </section>
@@ -212,7 +212,10 @@
       const b = document.createElement('button'); b.className = 'secondary';
       if (p.drawn) {
         b.textContent = 'New PIN';
-        b.onclick = () => { const pin = prompt(`New 4-digit PIN for ${p.name}:`); if (pin) run({ op: 'reset_pin', name: p.name, pin }, `New PIN saved for ${p.name}.`); };
+        b.onclick = () => {
+          if (confirm(`Reset ${p.name}'s PIN?\n\nTheir pick stays the same. Next time ${p.name} opens /wishlist/ and chooses their name, they make their own new PIN.`))
+            run({ op: 'clear_pin', name: p.name }, `${p.name} can now make their own new PIN on /wishlist/.`);
+        };
         const again = document.createElement('button'); again.className = 'secondary'; again.textContent = 'Pick again';
         again.onclick = () => {
           if (confirm(`Let ${p.name} pick again?\n\nUse this if ${p.name} picked by mistake (for example under the wrong name). Their old pick goes back into the draw, and nobody sees who it was. They will make a new PIN when they pick.`))
