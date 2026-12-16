@@ -221,8 +221,8 @@
     </form>
 
     <form id="f-mine" class="hidden">
-      <p class="hint" style="margin-top:16px;font-weight:700;color:var(--green)">✓ You already picked! Type your PIN to see who you got.</p>
-      <div class="step"><b>2</b> Type your 4-number PIN</div>
+      <p class="hint" id="mine-hint" style="margin-top:16px;font-weight:700;color:var(--green)">✓ You already picked! Type your PIN to see who you got.</p>
+      <div class="step" id="mine-step"><b>2</b> Type your 4-number PIN</div>
       <input id="pin-old" class="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" required>
       <button type="submit" class="green">🎁 Show me again</button>
       <div class="error hidden"></div>
@@ -338,6 +338,11 @@
     $('#f-draw').classList.toggle('hidden', !p || p.drawn);
     $('#f-mine').classList.toggle('hidden', !p || !p.drawn);
     err($('#f-draw')); err($('#f-mine'));
+    const fresh = !!(p && p.new_pin);
+    $('#mine-hint').textContent = fresh
+      ? '✓ You already picked! Your PIN was reset, so make a new one to see who you got.'
+      : '✓ You already picked! Type your PIN to see who you got.';
+    $('#mine-step').innerHTML = fresh ? '<b>2</b> Make a new 4-number PIN' : '<b>2</b> Type your 4-number PIN';
     if (p && p.drawn && store.get('me') === p.name && store.get('pin')) $('#pin-old').value = store.get('pin');
   }
   let helpShown = false;
@@ -411,8 +416,13 @@
   $('#f-mine').addEventListener('submit', (e) => {
     e.preventDefault();
     const me = $('#me').value, pin = $('#pin-old').value.trim();
+    const p = people.find((x) => x.name === me);
+    if (p && p.new_pin) {
+      if (!/^\d{4}$/.test(pin)) return err(e.target, 'Please type exactly 4 numbers for your PIN.');
+      if (!confirm(`Are you ${me}?\n\nYour new PIN is ${pin}. Please remember it! 🎄`)) return;
+    }
     busy(e.target.querySelector('button'), async () => {
-      try { showResult(await api({ action: 'mine', me, pin }), pin); }
+      try { showResult(await api({ action: 'mine', me, pin }), pin); if (p) p.new_pin = false; }
       catch (x) { if (!handleAuth(x)) err(e.target, x.message); }
     });
   });

@@ -142,6 +142,7 @@ function public_list(array $data): array
     $people = array_map(fn($p) => [
         'name' => $p['name'],
         'drawn' => !empty($p['giftee']),
+        'new_pin' => !empty($p['giftee']) && empty($p['pin_hash']),
     ], $data['people']);
     return [
         'people' => $people,
@@ -240,6 +241,12 @@ if ($action === 'organizer') {
             if (strlen($pin) !== 4) fail(400, 'New PIN must be 4 digits.');
             $data['people'][$i]['pin_hash'] = password_hash($pin, PASSWORD_DEFAULT);
             $save = true;
+        } elseif ($op === 'clear_pin') {
+            // The person keeps their pick and makes their own new PIN on their next visit.
+            $i = find_person($data, clean_name($in['name'] ?? ''));
+            if ($i === null) fail(404, 'Name not found.');
+            $data['people'][$i]['pin_hash'] = null;
+            $save = true;
         }
         $result = ['ok' => true, 'people' => array_map(fn($p) => [
             'name' => $p['name'],
@@ -304,9 +311,15 @@ switch ($action) {
             if ($i === null) fail(404, 'That name is not on the list.');
             $p = $data['people'][$i];
             if (empty($p['giftee'])) fail(409, 'You have not picked yet.');
+            if (empty($p['pin_hash'])) {
+                // The organizer cleared this PIN: the first PIN typed now becomes the new one.
+                if (strlen($pin) !== 4) fail(400, 'Please choose a 4-digit PIN.');
+                $data['people'][$i]['pin_hash'] = password_hash($pin, PASSWORD_DEFAULT);
+                return ['save' => $data, 'result' => giftee_view($data, $data['people'][$i])];
+            }
             check_pin($p, $pin);
             return giftee_view($data, $p);
-        }, false));
+        }, true));
         break;
 
     case 'wishes':
