@@ -48,6 +48,9 @@ p { margin: 0 0 1em; }
 .topbar .wrap { display: flex; align-items: center; gap: 16px; height: 60px; }
 .brand { font-weight: 900; letter-spacing: .28em; font-size: 1.05rem; text-decoration: none; text-transform: uppercase; }
 .brand small { display: block; font-family: var(--mono); font-weight: 400; letter-spacing: .2em; font-size: .6rem; color: var(--muted); }
+/* Steam C mark beside the wordmark (assets/brand/). Palihog keeps its own name with .no-mark. */
+.brand:not(.no-mark) { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; justify-content: start; }
+.brand:not(.no-mark)::before { content: ""; grid-row: 1 / span 2; width: 2.6em; height: 2.6em; background: url("../brand/cafresco-mark.svg") center / contain no-repeat; }
 .topnav { margin-left: auto; display: flex; gap: 4px; }
 .topnav a { text-decoration: none; font-family: var(--mono); font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; padding: 8px 12px; border: 2px solid transparent; }
 .topnav a.active, .topnav a:hover { border-color: var(--ink); }
@@ -204,7 +207,7 @@ table.t tr.click:hover td { background: var(--concrete); }
 /* Admin shell */
 .shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
 .side { border-right: var(--line); background: var(--concrete); background-image: var(--noise); padding: 18px 0; position: sticky; top: 0; height: 100vh; overflow: auto; }
-.side .brand { display: block; padding: 0 18px 18px; border-bottom: var(--line); margin-bottom: 8px; }
+.side .brand { display: grid; padding: 0 18px 18px; border-bottom: var(--line); margin-bottom: 8px; }
 .side a.nav { display: flex; justify-content: space-between; align-items: center; padding: 11px 18px; text-decoration: none; font: 700 .78rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .side a.nav.active, .side a.nav:hover { background: var(--ink); color: var(--paper); }
 .shell main { padding: 24px; min-width: 0; }
