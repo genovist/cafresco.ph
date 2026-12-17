@@ -48,7 +48,7 @@ p { margin: 0 0 1em; }
 .topbar .wrap { display: flex; align-items: center; gap: 16px; height: 60px; }
 .brand { font-weight: 900; letter-spacing: .28em; font-size: 1.05rem; text-decoration: none; text-transform: uppercase; }
 .brand small { display: block; font-family: var(--mono); font-weight: 400; letter-spacing: .2em; font-size: .6rem; color: var(--muted); }
-/* Circle monogram beside the wordmark (assets/brand/). Palihog keeps its own name with .no-mark. */
+/* Steam C mark beside the wordmark (assets/brand/). Palihog keeps its own name with .no-mark. */
 .brand:not(.no-mark) { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; justify-content: start; }
 .brand:not(.no-mark)::before { content: ""; grid-row: 1 / span 2; width: 2.6em; height: 2.6em; background: url("../brand/cafresco-mark.svg") center / contain no-repeat; }
 .topnav { margin-left: auto; display: flex; gap: 4px; }
