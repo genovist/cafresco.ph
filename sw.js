@@ -1,6 +1,6 @@
 /* Cafresco service worker: offline app shell. API calls always go to the network. */
-const CACHE = 'cafresco-v20';
-const SHELL = ['/', '/index.html', '/assets/css/app.css?v=20', '/assets/js/core.js?v=20', '/assets/js/bakes.js?v=20', '/assets/js/chat.js?v=20', '/assets/js/gcashqr.js?v=20', '/assets/js/app.js?v=20',
+const CACHE = 'cafresco-v21';
+const SHELL = ['/', '/index.html', '/assets/css/app.css?v=21', '/assets/js/core.js?v=21', '/assets/js/bakes.js?v=21', '/assets/js/chat.js?v=21', '/assets/js/gcashqr.js?v=21', '/assets/js/app.js?v=21',
   '/assets/icons/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
